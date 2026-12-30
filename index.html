@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>そろばん段位プリント</title>
-<meta name="claude:search" content="そろばん（珠算）の段位レベルのかけ算10問・わり算10問を、毎回ランダムに作るプリントメーカー。A4の1枚に収まる問題用紙と答えのページをそのまま印刷する。木目色の背景に白い問題用紙のプレビューが表示される。計算ドリル、珠算プリント、練習問題ジェネレーター。">
+<meta name="claude:search" content="そろばん（珠算）の段位レベルのかけ算10問・わり算10問を、毎回ランダムに作るプリントメーカー。問題と、切り離せる答えをA4の1枚に収めてそのまま印刷する。木目色の背景に白い問題用紙のプレビューが表示される。計算ドリル、珠算プリント、練習問題ジェネレーター。">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-title" content="そろばん">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -28,10 +28,8 @@ output{min-width:3.5em;text-align:center;font-weight:700}
 #ans{width:26px;height:26px;accent-color:var(--gold)}
 #no{width:7em;min-height:44px;font-size:16px;text-align:center;background:var(--deep);border:1px solid #b98a70;border-radius:8px}
 #msg{margin:0;min-height:1.6em}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tabs button{flex:1;background:var(--deep)}.tabs [aria-pressed=true]{background:var(--ink);color:var(--dark)}
 canvas{display:block;width:100%;aspect-ratio:210/297;background:#fff;box-shadow:0 6px 0 var(--deep)}
-@media(min-width:680px){main{grid-template-columns:280px minmax(0,1fr);align-items:start;gap:32px}}
+@media(min-width:680px){main{grid-template-columns:280px minmax(0,1fr);align-items:start;gap:32px}h1{font-size:27px}.row span:first-child{white-space:nowrap}.step{gap:2px}.step button{width:44px}output{min-width:2.6em}}
 </style>
 <style>
 #pr{display:none}
@@ -48,13 +46,12 @@ canvas{display:block;width:100%;aspect-ratio:210/297;background:#fff;box-shadow:
 <p id="msg" role="status"></p>
 <small id="how" hidden style="font-size:14px">「印刷する」を押し、出てきたメニューで「プリント」を選びます。</small>
 <div class="row"><span>問題用紙の枚数</span><span class="step"><button id="less" aria-label="枚数を減らす">−</button><output id="n">1枚</output><button id="more" aria-label="枚数を増やす">＋</button></span></div>
-<label class="row" for="ans"><span>答えのページもつける</span><input type="checkbox" id="ans" checked></label>
+<label class="row" for="ans"><span>用紙の下に答えをつける</span><input type="checkbox" id="ans" checked></label>
 <label class="row" for="no"><span>プリント番号</span><input id="no" inputmode="numeric" maxlength="6" autocomplete="off"></label>
 <small style="font-size:14px">同じ番号を入れると、同じ問題をもう一度出せます。</small>
 </div>
 </section>
 <section>
-<div class="tabs"><button id="tq" aria-pressed="true">問題</button><button id="ta" aria-pressed="false">答え</button></div>
 <canvas id="cv" width="1240" height="1754" role="img" aria-label="プリントのプレビュー"></canvas>
 </section>
 </main>
@@ -101,20 +98,25 @@ const pad=n=>String(n).padStart(6,'0');
 function sheet(cv){const c=cv.getContext('2d'),k=cv.width/210;c.setTransform(k,0,0,k,0,0);c.fillStyle='#fff';c.fillRect(0,0,210,297);c.fillStyle=c.strokeStyle='#000';c.textBaseline='middle';
   const t=(s,x,y,z,f=JP,w=500,al='left')=>{c.font=w+' '+z+'px '+f;c.textAlign=al;c.fillText(s,x,y)};
   const l=(x,y,X,Y,w=.2)=>{c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()};
-  const b=(x,y,w,h,q=.6)=>{c.lineWidth=q;c.strokeRect(x,y,w,h)};return{t,l,b}}
-function drawQ(cv,s){const{t,l,b}=sheet(cv);
+  const b=(x,y,w,h,q=.6)=>{c.lineWidth=q;c.strokeRect(x,y,w,h)};return{t,l,b,c}}
+function drawQ(cv,s,ans){const k=sheet(cv),{t,l,b}=k;
   t('そろばん 段位練習',15,17,6,JP,700);t('No. '+pad(s.no),15,24.5,3.6);
   t('名前',112,18,4);l(122,21,195,21,.3);t('月　　　日',112,26.5,3.8);t('分　　　　秒',195,26.5,3.8,JP,500,'right');
   t('（注意）整数未満の端数が出たときは、小数第1位を四捨五入し、整数で答えること。',15,34,3.5);
-  [['かけ算',s.m,39],['わり算',s.d,163.5]].forEach(([h,a,y])=>{
-    t(h,15,y+3,4.6,JP,700);const y0=y+7,H=11.4;
+  const H=ans?10.2:11.4;
+  [['かけ算',s.m,ans?38:39],['わり算',s.d,ans?148.5:163.5]].forEach(([h,a,y])=>{
+    t(h,15,y+3,4.6,JP,700);const y0=y+(ans?6:7);
     a.forEach((p,i)=>{const Y=y0+H*i;if(i)l(15,Y,195,Y,i===5?.4:.2);t(String(i+1),21.5,Y+H/2,4.4,JP,700,'center');t(p.q,33,Y+H/2+.2,6,NU,600)});
     l(28,y0,28,y0+H*10,.3);b(15,y0,180,H*10)});
+  if(ans)strip(k,s);
 }
-function drawA(cv,list){const{t,l,b}=sheet(cv);t('そろばん 段位練習　答え',15,15,5.4,JP,700);
-  list.forEach((s,j)=>{const y=23+j*67;t('No. '+pad(s.no),15,y+2,4,JP,700);t('かけ算',38+15,y+2,3.8);t('わり算',117.5,y+2,3.8);
-    [[s.m,15],[s.d,107]].forEach(([a,x])=>{a.forEach((p,i)=>{const Y=y+5.5+i*5.6;if(i)l(x,Y,x+88,Y,i===5?.35:.15);t(String(i+1),x+5,Y+2.9,3.4,JP,700,'center');t(p.a,x+84,Y+3,4.3,NU,600,'right')});l(x+10,y+5.5,x+10,y+61.5);b(x,y+5.5,88,56,.45)})});
-}
+// 答え（切り取り線の下、小さい文字）: かけ算1〜5・6〜10、わり算1〜5・6〜10の4列
+function strip({t,c},s){
+  c.save();c.lineWidth=.25;c.setLineDash([2,1.5]);c.beginPath();c.moveTo(8,262);c.lineTo(202,262);c.stroke();c.restore();
+  c.save();c.fillStyle='#fff';c.fillRect(94,260,22,4);c.restore();t('切り取り線',105,262,2.8,JP,500,'center');
+  t('答え　No. '+pad(s.no),195,267,2.8,JP,700,'right');
+  [['かけ算',s.m,15],['わり算',s.d,107]].forEach(([h,a,x])=>{t(h,x,267,3,JP,700);
+    a.forEach((p,i)=>{const X=x+(i>4?46:0),Y=271.6+i%5*4;t(String(i+1),X+4,Y,2.6,JP,500,'right');t(p.a,X+6.5,Y+.1,3.1,NU,600)})})}
 // ---- 画像ページを並べた最小のPDF ----
 function pdf(pages){const E=new TextEncoder(),out=[],off=[];let len=0;
   const w=x=>{const u=typeof x==='string'?E.encode(x):x;out.push(u);len+=u.length},o=(i,f)=>{off[i]=len;w(i+' 0 obj\n');f();w('\nendobj\n')},N=pages.length;
@@ -125,15 +127,13 @@ function pdf(pages){const E=new TextEncoder(),out=[],off=[];let len=0;
     o(n+2,()=>w(`<</Length ${s.length}>>stream\n${s}\nendstream`))});
   const x=len,T=off.length;w(`xref\n0 ${T}\n0000000000 65535 f \n`);for(let i=1;i<T;i++)w(String(off[i]).padStart(10,'0')+' 00000 n \n');
   w(`trailer<</Size ${T}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(out,{type:'application/pdf'})}
-const fonts=()=>Promise.race([Promise.all([document.fonts.load('600 20px "Klee One"','0123456789,.×÷='),...[500,700].map(w=>document.fonts.load(w+' 20px "Zen Kaku Gothic New"','そろばん段位練習答え名前月日分秒（注意）整小数第1位未満の端が出たときは、を四捨五入し、で答えること。かけ算わりNo.0123456789　'))]).catch(()=>{}),new Promise(r=>setTimeout(r,5000))]);
-let st={seed:1+Math.floor(Math.random()*999989),n:1,ans:true,tab:'q'};
+const fonts=()=>Promise.race([Promise.all([document.fonts.load('600 20px "Klee One"','0123456789,.×÷='),...[500,700].map(w=>document.fonts.load(w+' 20px "Zen Kaku Gothic New"','そろばん段位練習答え切取線名前月日分秒（注意）整小数第1位未満の端が出たときは、を四捨五入し、で答えること。かけ算わりNo.0123456789　'))]).catch(()=>{}),new Promise(r=>setTimeout(r,5000))]);
+let st={seed:1+Math.floor(Math.random()*999989),n:1,ans:true};
 const sets=()=>Array.from({length:st.n},(_,i)=>make((st.seed+i-1)%999999+1));
-const show=()=>{const s=sets();st.tab==='q'?drawQ($('cv'),s[0]):drawA($('cv'),s.slice(0,4));$('n').textContent=st.n+'枚';$('ans').checked=st.ans;$('no').value=pad(st.seed);$('less').disabled=st.n<2;$('more').disabled=st.n>9;
-  $('tq').setAttribute('aria-pressed',st.tab==='q');$('ta').setAttribute('aria-pressed',st.tab==='a')};
+const show=()=>{const s=sets();drawQ($('cv'),s[0],st.ans);$('n').textContent=st.n+'枚';$('ans').checked=st.ans;$('no').value=pad(st.seed);$('less').disabled=st.n<2;$('more').disabled=st.n>9};
 // 用紙を1枚ずつ描き、each に渡す
 async function pages(S,each){await fonts();const s=S.list,cv=document.createElement('canvas');cv.width=2480;cv.height=3508;
-  for(const x of s){drawQ(cv,x);await each(cv)}
-  if(S.ans)for(let i=0;i<s.length;i+=4){drawA(cv,s.slice(i,i+4));await each(cv)}
+  for(const x of s){drawQ(cv,x,S.ans);await each(cv)}
   cv.width=cv.height=1}
 const blob=(cv,t,q)=>new Promise(r=>cv.toBlob(r,t,q));
 const now=()=>({list:sets(),ans:st.ans});
@@ -154,7 +154,6 @@ $('new').onclick=()=>upd({seed:1+Math.floor(Math.random()*999989)});
 $('less').onclick=()=>upd({n:Math.max(1,st.n-1)});$('more').onclick=()=>upd({n:Math.min(10,st.n+1)});
 $('ans').onchange=e=>upd({ans:e.target.checked});
 $('no').onchange=e=>{const v=parseInt(e.target.value.normalize('NFKC').replace(/\D/g,''),10);upd(v>0?{seed:Math.min(v,999999)}:{})};
-$('tq').onclick=()=>upd({tab:'q'});$('ta').onclick=()=>upd({tab:'a'});
 $('pdf').onclick=async()=>{const b=$('pdf');b.disabled=true;$('msg').textContent='印刷の準備をしています…';
   try{if(canShare)await navigator.share({files:[await prep()]});else await printNow();$('msg').textContent=''}
   catch(e){$('msg').textContent=e?.name==='AbortError'?'':e?.name==='NotAllowedError'?'準備ができました。もう一度「印刷する」を押してください。':'印刷の準備ができませんでした。もう一度押してください。'}finally{b.disabled=false}};
