@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>グリッドてんつなぎメーカー</title>
+<meta name="description" content="グリッド点つなぎの練習プリントを作って、そのまま印刷できるページ">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="てんつなぎ">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd94a,#2a2208);--ink:light-dark(#2b2412,#fff3c9);--box:light-dark(#fff6d6,#3d3210);--line:light-dark(#8a7420,#a38d3c);--blue:light-dark(#2f55b8,#9db6ff);--on:light-dark(#fff,#161f3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--box);border:2px solid var(--line);border-radius:12px;min-height:46px;padding:6px 14px;cursor:pointer}
+button.go{background:var(--blue);border-color:var(--blue);color:var(--on)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:1160px;margin:auto;padding:24px 16px 110px;display:grid;gap:24px}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.1;font-weight:900;margin:0}
+fieldset{border:0;margin:0 0 14px;padding:0}legend{padding:0 0 5px;font-weight:700}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.seg.k{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg label{position:relative}.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--box);font-weight:700;font-size:15px;white-space:nowrap}
+.seg :checked+span{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.seg :disabled+span{opacity:.4}.seg :focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}.chk input{width:24px;height:24px;accent-color:var(--blue)}
+.bar{position:fixed;inset:auto 0 0;z-index:2;background:var(--bg);border-top:2px solid var(--line);padding:10px 16px max(10px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:auto 1fr 1fr;gap:8px}
+.bar button{padding-inline:8px}
+#msg{margin:0 0 10px;min-height:1.55em}
+@media(min-width:680px){main{grid-template-columns:270px minmax(0,1fr);align-items:start;padding-bottom:40px}.bar{position:static;border:0;padding:0;grid-template-columns:1fr;margin-top:8px}.bar .go{order:-1}.side{position:sticky;top:20px}}
+#pr{display:none}
+@page{size:A4 portrait;margin:0}
+@media print{html,body{background:#fff;margin:0;padding:0}main,dialog{display:none!important}#pr{display:block}#pr img{display:block;width:210mm;height:296.8mm;break-inside:avoid;break-after:page}#pr img:last-child{break-after:auto}}
+</style></head><body><main>
+<section class="side">
+<h1>グリッドてんつなぎメーカー</h1><p style="margin:8px 0 18px">選ぶと、すぐに新しい問題ができます。</p>
+<div id="ctl"></div>
+<label class="chk"><input type="checkbox" id="trace">右の枠に薄い線を入れる（なぞり書き用）</label>
+<label class="chk"><input type="checkbox" id="name">名前と日付の欄を入れる</label>
+<div class="bar"><button id="undo">戻す</button><button id="new">別の問題にする</button><button id="pdf" class="go">印刷する</button></div>
+<p id="how" hidden style="font-size:14px;margin:8px 0 0">「印刷する」を押し、出てきたメニューで「プリント」（印刷）を選びます。</p>
+</section>
+<style>
+#pages{display:grid;gap:20px}.pg{position:relative;background:#fff;box-shadow:0 5px 0 #0003;aspect-ratio:210/297}
+.pg canvas{display:block;width:100%;height:100%}.pg button{position:absolute;min-height:0;padding:0;background:none;border:3px solid transparent;border-radius:6px}.pg button:hover{border-color:#2f55b8}
+</style>
+<section><p id="msg" role="status">見本をタップすると、線を描き直せます。</p><div id="pages"></div></section>
+</main>
+<style>
+dialog{border:0;border-radius:20px;padding:18px;width:min(440px,calc(100vw - 24px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}
+dialog h2{margin:0;font-size:22px}dialog p{margin:4px 0 12px}
+#ed{display:block;width:100%;background:#fff;border-radius:10px;touch-action:manipulation}#ed .h{outline:0!important;cursor:pointer;fill:transparent}#ed .h:focus-visible{stroke:#2f55b8;stroke-width:.05}
+.eb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+</style>
+<div id="pr" aria-hidden="true"></div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">見本を描き直す</h2><p>点を2つ順にタップすると線が引けます。同じ線をもう一度引くと消えます。</p>
+<svg id="ed"></svg><div class="eb"><button id="eu">1つ戻す</button><button id="ec">全部消す</button><button id="er">自動で作り直す</button><button id="ok" class="go">完了</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),R=n=>Math.floor(Math.random()*n),pick=a=>a[R(a.length)];
+/* 図形データ：2けたの数字が点(x,y)、空白でつなぎ、/ で線を分ける */
+const L1=['00 10 11 01 00','00 10 11 01 00','00 01 11 00','10 22 02 10','10 21 12 01 10','00 01 11','00 12 20','00 10 01 11','00 20/10 12','10 12/01 21'];
+const L2=['10 21 23 03 01 10','10 20 31 01 10','10 30 21 01 10','10 20 31 22 12 01 10','00 10 11 21 22 02 00','00 10 12 22 23 03 00','01 31/20 31 22','02 00 22 20','02 00 11 20 22','00 20 22 02 00 22','00 20 22 02 00/10 12','20 01 21 02','00 20 02 22 00'];
+const L3=['00 20 22 02 00 11 20','00 20 22 02 00 22/20 02','00 20 22 02 00/10 21 12 01 10','20 43 03 20/24 01 41 24','11 10 00 11 20 21 11 22 12 11 02 01 11','00 20 22 02 00/11 31 33 13 11','01 21 23 03 01 10 30 21/30 32 23','10 22 02 10 12','00 30 33 03 00/11 21 22 12 11','20 42 24 02 20/11 31 33 13 11','10 21 12 01 10 12/01 21'];
+const PIC=['20 42 02 20/02 04 44 42/14 13 23 24','03 43 34 14 03/23 20 42 22','01 10 20 31 22 12 01/31 40 42 31','21 30 41 42 24 02 01 10 21','03 00 12 20 32 40 43 03','20 31 33 13 11 20/12 04 13/32 44 33','20 31 11 20/21 43 03 21/23 24','01 41 44 04 01/21 24/21 00 10 21 30 40 21','00 30 33 03 00/30 41 42 33','21 00 03 23 43 40 21 23','00 04/00 40 42 02','02 10 30 42 02/22 24 34','00 11 31 40 43 34 14 03 00','10 30 32 12 10/11 00 02 11/31 40 42 31','02 01 10 30 41 42 02 24 42'];
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const units=(a,b,c,d)=>{const g=gcd(Math.abs(c-a),Math.abs(d-b)),r=[];for(let i=0;i<g;i++){const x=a+(c-a)/g*i,y=b+(d-b)/g*i,X=x+(c-a)/g,Y=y+(d-b)/g;r.push(x<X||x===X&&y<Y?[x,y,X,Y]:[X,Y,x,y])}return r};
+const uniq=s=>[...new Map(s.map(e=>[e.join(),e])).values()];
+const parse=t=>t.split('/').map(l=>l.trim().split(' ').map(p=>[+p[0],+p[1]]));
+function place(t,n,turn){
+  let L=parse(t);const m=n-1,all=f=>{L=L.map(l=>l.map(f))},size=()=>[0,1].map(i=>Math.max(...L.flat().map(p=>p[i])));
+  if(turn){if(R(2))all(p=>[p[1],p[0]]);const [w,h]=size(),a=R(2),b=R(2);all(p=>[a?w-p[0]:p[0],b?h-p[1]:p[1]])}
+  let [w,h]=size();if(w>m||h>m)return null;
+  if(turn){const a=1+R(Math.floor(m/w)),b=1+R(Math.floor(m/h));all(p=>[p[0]*a,p[1]*b]);w*=a;h*=b}
+  const x=R(m-w+1),y=R(m-h+1);
+  return uniq(L.flatMap(l=>l.slice(1).flatMap((p,i)=>units(l[i][0]+x,l[i][1]+y,p[0]+x,p[1]+y))));
+}
+function make(kind,n,seen=new Set(),pos=0){
+  if(kind==='up')kind=pos<.25?'1':pos<.5?'2':pos<.8?'3':'4';
+  let last;
+  for(let i=0;i<300;i++){
+    let s;
+    if(kind==='4'){const a=place(pick(L3),n,1),b=place(pick([...L2,...L3]),n,1);if(!a||!b)continue;s=uniq([...a,...b]);if(s.length<=Math.max(a.length,b.length)+1||s.length>n*5)continue}
+    else s=place(pick({1:L1,2:L2,3:L3,p:PIC}[kind]),n,kind!=='p');
+    if(!s||s.length<2)continue;last=s;
+    const k=s.map(String).sort().join('|');if(!seen.has(k)){seen.add(k);return s}
+  }
+  return last;
+}
+const opts={
+ n:['点の数',[3,4,5,6,7].map(v=>[v,v+'×'+v])],
+ kind:['むずかしさ',[['1','やさしい'],['2','ふつう'],['3','むずかしい'],['4','チャレンジ'],['p','絵のかたち'],['up','だんだん']],'k'],
+ per:['1枚の問題数',[2,3,4,6,8].map(v=>[v,v+'問'])],
+ pages:['枚数',[1,2,3,5,10].map(v=>[v,v+'枚'])]};
+let st={n:5,kind:'1',per:3,pages:1,trace:false,name:true,q:null},hist=[];
+const KEY='grid-tentsunagi-v1',copy=()=>JSON.stringify(st);
+const save=()=>{try{localStorage.setItem(KEY,copy())}catch{}};
+const push=()=>{$('msg').textContent='見本をタップすると、線を描き直せます。';hist.push(copy());if(hist.length>30)hist.shift()};
+const gen=()=>{const N=st.per*st.pages,seen=new Set();st.q=Array.from({length:N},(_,i)=>({n:st.n,s:make(st.kind,st.n,seen,(i%st.per)/st.per)}))};
+
+$('ctl').innerHTML=Object.entries(opts).map(([k,[t,o,c]])=>`<fieldset><legend>${t}</legend><div class="seg ${c||''}">${o.map(([v,l])=>`<label><input type="radio" name="${k}" id="${k}-${v}" value="${v}"><span>${l}</span></label>`).join('')}</div></fieldset>`).join('');
+$('ctl').onchange=e=>{const k=e.target.name,v=e.target.value;push();st[k]=k==='kind'?v:+v;if(st.kind==='p'&&st.n<5)st.n=5;gen();draw()};
+for(const k of['trace','name'])$(k).onchange=e=>{push();st[k]=e.target.checked;draw()};
+
+/* A4（mm）での配置 */
+const geo={2:[1,2,82],3:[1,3,68],4:[1,4,51],6:[2,3,39],8:[2,4,39]};
+function boxes(i){const [c,r,b]=geo[st.per],col=i%c,row=Math.floor(i/c),top=46,h=242/r,y=top+row*h+(h-b)/2;
+  const gap=c===1?18:6,w=b*2+gap,x=c===1?(210-w)/2+3:12+col*98+4;return{b,y,x,x2:x+b+gap,gap}}
+const F='"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif';
+function paint(cv,p,w){
+  cv.width=w;cv.height=Math.round(w*297/210);const c=cv.getContext('2d'),k=w/210;c.scale(k,k);
+  c.fillStyle='#fff';c.fillRect(0,0,210,298);c.fillStyle='#222';c.textBaseline='alphabetic';
+  const txt=(t,x,y,s,f=700)=>{c.font=`${f} ${s}px ${F}`;c.fillText(t,x,y)};
+  txt('てんつなぎ',14,24,10,900);
+  if(st.name){txt('なまえ',92,23,4.6);txt('がつ',171,23,4.6);txt('にち',189,23,4.6);c.fillRect(107,24.4,48,.35);c.fillRect(160,24.4,10,.35);c.fillRect(181,24.4,7.5,.35)}
+  txt(st.trace?'みほんを みて、みぎの うすい せんを なぞろう。':'ひだりの みほんを みて、みぎに おなじ かたちを かこう。',14,38,5.4);
+  for(let i=0;i<st.per;i++){const q=st.q[p*st.per+i],g=boxes(i);if(!q)continue;
+    c.fillStyle='#222';txt(String(i+1),g.x-(g.b>42?9:6),g.y+4.6,5);
+    for(const [X,ref] of [[g.x,1],[g.x2,0]]){
+      const m=g.b*.11,u=(g.b-2*m)/(q.n-1);
+      c.strokeStyle='#666';c.lineWidth=.3;c.strokeRect(X,g.y,g.b,g.b);
+      c.fillStyle='#b9b9b9';for(let a=0;a<q.n;a++)for(let b=0;b<q.n;b++){c.beginPath();c.arc(X+m+a*u,g.y+m+b*u,Math.min(1.7,g.b*.022),0,7);c.fill()}
+      if(ref||st.trace){c.strokeStyle=ref?'rgba(47,85,184,.72)':'rgba(47,85,184,.2)';c.lineWidth=Math.max(1.1,g.b*.022);c.lineCap=c.lineJoin='round';c.beginPath();for(const [a,b,d,e] of q.s){c.moveTo(X+m+a*u,g.y+m+b*u);c.lineTo(X+m+d*u,g.y+m+e*u)}c.stroke()}
+    }
+    const ax=(g.x+g.b+g.x2)/2,ay=g.y+g.b/2,z=Math.min(3,g.gap*.25);c.fillStyle='#999';c.beginPath();c.moveTo(ax-z*.6,ay-z);c.lineTo(ax+z*.7,ay);c.lineTo(ax-z*.6,ay+z);c.fill();
+  }
+}
+function draw(){
+  for(const k in opts){const e=$(k+'-'+st[k]);if(e)e.checked=true}
+  for(const v of[3,4])$('n-'+v).disabled=st.kind==='p';
+  $('trace').checked=st.trace;$('name').checked=st.name;$('undo').disabled=!hist.length;
+  const H=$('pages');H.textContent='';
+  for(let p=0;p<st.pages;p++){const d=document.createElement('div');d.className='pg';const cv=document.createElement('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label',`プリント ${p+1}枚目`);paint(cv,p,st.pages>3?900:1300);d.append(cv);
+    for(let i=0;i<st.per;i++){const g=boxes(i),b=document.createElement('button');b.setAttribute('aria-label',`${p+1}枚目の${i+1}番の見本を描き直す`);b.style.cssText=`left:${g.x/2.1}%;top:${g.y/2.97}%;width:${g.b/2.1}%;height:${g.b/2.97}%`;b.onclick=()=>open(p*st.per+i);d.append(b)}
+    H.append(d)}
+  save();later();
+}
+/* 見本の編集 */
+let cur=0,from=null,eh=[];
+function edraw(){const q=st.q[cur],n=q.n;$('ed').setAttribute('viewBox',`-.6 -.6 ${n+.2} ${n+.2}`);
+  let o='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)o+=`<circle cx="${x}" cy="${y}" r=".09" fill="#b9b9b9"/>`;
+  o+=`<path d="${q.s.map(e=>`M${e[0]} ${e[1]}L${e[2]} ${e[3]}`).join('')}" fill="none" stroke="#2f55b8" stroke-opacity=".72" stroke-width=".1" stroke-linecap="round"/>`;
+  if(from)o+=`<circle cx="${from[0]}" cy="${from[1]}" r=".2" fill="#e5482d"/>`;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)o+=`<circle class="h" cx="${x}" cy="${y}" r=".48" data-x="${x}" data-y="${y}" tabindex="0" role="button" aria-label="${y+1}行${x+1}列の点"/>`;
+  $('ed').innerHTML=o;$('eu').disabled=!eh.length}
+const open=i=>{push();cur=i;from=null;eh=[];edraw();$('dlg').showModal()};
+const step=s=>{eh.push(st.q[cur].s);st.q[cur].s=s;from=null;edraw()};
+const tap=t=>{if(!t.dataset?.x)return;const x=+t.dataset.x,y=+t.dataset.y;
+  if(!from)from=[x,y];else if(from[0]===x&&from[1]===y)from=null;
+  else{const u=units(from[0],from[1],x,y),s=st.q[cur].s,has=new Set(s.map(String)),del=u.every(e=>has.has(String(e))),us=new Set(u.map(String));step(del?s.filter(e=>!us.has(String(e))):uniq([...s,...u]));if(!del)from=[x,y]}
+  edraw();$('ed').querySelector(`[data-x="${x}"][data-y="${y}"]`).focus({preventScroll:true})};
+$('ed').onclick=e=>tap(e.target);
+$('ed').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(e.target)}};
+$('eu').onclick=()=>{if(eh.length)st.q[cur].s=eh.pop();from=null;edraw()};
+$('ec').onclick=()=>step([]);
+$('er').onclick=()=>step(make(st.kind,st.q[cur].n,new Set(st.q.map(q=>q.s.map(String).sort().join('|'))),(cur%st.per)/st.per));
+$('ok').onclick=()=>$('dlg').close();
+$('dlg').onclose=()=>{if(hist.at(-1)===copy())hist.pop();draw()};
+
+$('new').onclick=()=>{push();gen();draw()};
+$('undo').onclick=()=>{if(hist.length){st=JSON.parse(hist.pop());draw()}};
+
+/* PDF：各ページを約250dpiの画像にしてA4に並べる */
+async function pdf(k){
+  const enc=new TextEncoder(),parts=[],off=[];let len=0;const add=d=>{const b=typeof d==='string'?enc.encode(d):d;parts.push(b);len+=b.length};
+  const obj=(i,f)=>{off[i]=len;add(i+' 0 obj\n');f();add('\nendobj\n')};
+  add('%PDF-1.4\n');const P=st.pages,cv=document.createElement('canvas');
+  obj(1,()=>add('<</Type/Catalog/Pages 2 0 R>>'));
+  obj(2,()=>add(`<</Type/Pages/Count ${P}/Kids[${Array.from({length:P},(_,i)=>3+i*3+' 0 R').join(' ')}]>>`));
+  for(let i=0;i<P;i++){const a=3+i*3;await new Promise(f=>setTimeout(f));if(copy()!==k)throw Error("stale");paint(cv,i,2068);const j=Uint8Array.from(atob(cv.toDataURL('image/jpeg',.93).split(',')[1]),c=>c.charCodeAt(0)),s='q 595.28 0 0 841.89 0 0 cm /I Do Q';
+    obj(a,()=>add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${a+1} 0 R>>>>/Contents ${a+2} 0 R>>`));
+    obj(a+1,()=>{add(`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>stream\n`);add(j);add('\nendstream')});
+    obj(a+2,()=>add(`<</Length ${s.length}>>stream\n${s}\nendstream`))}
+  const x=len,N=3+P*3;add(`xref\n0 ${N}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+// パソコン: 画像にしてそのまま印刷画面を開く
+async function printNow(){const pr=$('pr');pr.querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));pr.replaceChildren();
+  for(let p=0;p<st.pages;p++){const cv=document.createElement('canvas');paint(cv,p,2068);const i=new Image();i.src=URL.createObjectURL(await new Promise(f=>cv.toBlob(f,'image/png')));await i.decode();pr.append(i)}
+  window.print()}
+// iPad・スマホ: A4のPDFを先に作っておき、共有メニューの「プリント」に渡す
+const touch=/iPad|iPhone|Android/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const canShare=touch&&!!navigator.canShare?.({files:[new File(['x'],'a.pdf',{type:'application/pdf'})]});
+let ready=null,timer;
+function prep(){const k=copy();if(ready?.k===k)return ready.p;
+  const p=pdf(k).then(b=>new File([b],'tentsunagi.pdf',{type:'application/pdf'}));
+  ready={k,p};p.catch(()=>{if(ready?.p===p)ready=null});return p}
+function later(){clearTimeout(timer);if(canShare)timer=setTimeout(prep,400)}
+$('pdf').onclick=async()=>{const b=$('pdf');b.disabled=true;$('msg').textContent='印刷の準備をしています…';
+  try{if(canShare)await navigator.share({files:[await prep()]});else await printNow();$('msg').textContent=''}
+  catch(e){$('msg').textContent=e?.name==='AbortError'?'':e?.name==='NotAllowedError'?'準備ができました。もう一度「印刷する」を押してください。':'印刷の準備ができませんでした。もう一度押してください。'}
+  finally{b.disabled=false}};
+if(canShare)$('how').hidden=false;
+const start=()=>{
+  let o;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(o&&geo[o.per]&&Array.isArray(o.q)&&o.q.length===o.per*o.pages)st={...st,...o};else gen();
+  draw();document.fonts?.load(`700 20px ${F}`,'てんつなぎひだりのみほんをみてみぎにおなじかたちをかこう、。うすいせなまえがつにちぞ123').then(()=>document.fonts.load(`900 20px ${F}`,'てんつなぎ')).then(()=>{ready=null;draw()},()=>{});
+};
+start();
+}
+</script></body></html>
